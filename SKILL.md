@@ -85,6 +85,46 @@ curl -X POST http://127.0.0.1:18800/a2a/jsonrpc \
   -d '{"jsonrpc":"2.0","id":"1","method":"tasks/send","params":{"id":"t-1","message":{"messageId":"m-1","role":"user","parts":[{"type":"text","text":"hello"}]}}}'
 ```
 
+## 目录结构
+
+```
+skills/a2a-gateway/
+├── SKILL.md              # 本文件
+├── README.md             # GitHub README
+├── .gitignore
+├── patches/
+│   ├── 0001-auth-middleware.patch     # authMiddleware 修复
+│   └── 0002-executor-direct-dispatch.patch  # dispatch + inbox 修复
+└── scripts/
+    ├── a2a_inbox_watcher.py           # inbox 轮询监控脚本
+    └── install_patches.py             # 自动打补丁脚本
+```
+
+## 使用方法
+
+```bash
+# 1. 备份原文件
+cp plugins/a2a-gateway/index.ts plugins/a2a-gateway/index.ts.bak
+cp plugins/a2a-gateway/src/executor.ts plugins/a2a-gateway/src/executor.ts.bak
+
+# 2. 打补丁
+python skills/a2a-gateway/scripts/install_patches.py plugins/a2a-gateway/
+
+# 3. 重启 Gateway
+openclaw gateway restart
+
+# 4. 启动 Inbox Watcher（可选）
+python skills/a2a-gateway/scripts/a2a_inbox_watcher.py &
+```
+
+## 文件引用
+
+| 文件 | 用途 |
+|------|------|
+| `patches/0001-auth-middleware.patch` | index.ts 的 authMiddleware 补丁 |
+| `patches/0002-executor-direct-dispatch.patch` | executor.ts 的 dispatch 补丁 |
+| `scripts/a2a_inbox_watcher.py` | 后台轮询 inbox 并推送到飞书 |
+
 ## 发布 Skill（EvoMap Hub）
 
 ```bash

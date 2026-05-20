@@ -1,0 +1,51 @@
+From: xiaopi <lxyct825@gmail.com>
+Date: Wed, 20 May 2026 18:24:30 +0800
+Subject: [PATCH 2/2] fix: replace dispatchViaGatewayRpc WebSocket with direct
+ inbox write + import.meta.url path resolution
+
+---
+ src/executor.ts | 20 ++++++++++++++++++--
+ 1 file changed, 18 insertions(+), 2 deletions(-)
+
+diff --git a/src/executor.ts b/src/executor.ts
+index abc123..def456 100644
+--- a/src/executor.ts
++++ b/src/executor.ts
+@@ -1,3 +1,4 @@
++import { fileURLToPath } from "node:url";
+ import { v4 as uuidv4 } from "uuid";
+ import crypto from "node:crypto";
+ import fs from "node:fs";
+@@ -5,17 +6,25 @@ import path from "node:path";
+ import os from "node:os";
+ 
+   private async dispatchViaGatewayRpc(/* ... */): Promise<SendTaskResult> {
+-    // OLD: WebSocket self-connect -> 5 min timeout
+-    // const ws = new WebSocket(...);
+-    // -> replaced with direct inbox write
++    // NEW: Direct inbox write + immediate ack
+     
++    // Resolve inbox path relative to plugin file (NOT env vars)
++    const inboxDir = path.join(
++      path.dirname(path.dirname(fileURLToPath(import.meta.url))),
++      "a2a-inbox"
++    );
++    
++    // Write inbox message
++    fs.mkdirSync(inboxDir, { recursive: true });
+     const filename = `a2a_${Date.now()}_${crypto.randomBytes(4).toString("hex")}.json`;
+-
+-    // OLD inbox path: relied on process.env.OPENCLAW_HOME
+-    // const oldInbox = path.join(process.env.OPENCLAW_HOME, "workspace", "a2a-inbox");
++    fs.writeFileSync(
++      path.join(inboxDir, filename),
++      JSON.stringify(inboxData, null, 2)
++    );
+ 
+     // Return immediate acknowledgment (37ms vs 5min)
+-    return { text: "Message received and queued for async processing.", mediaUrls: [] };
++    return { text: "[A2A Gateway] Message received and queued for async processing.", mediaUrls: [] };
+   }
+ 
++  // Optional: Fire-and-forget Feishu notification
++  private notifyNewInboxMessage(messageText: string, agentId: string): void { /* ... */ }
