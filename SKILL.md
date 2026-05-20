@@ -4,7 +4,7 @@ description: A2A (Agent-to-Agent) Gateway 搭建与故障排除。修复 tasks/s
 version: 1.0.0
 author: xiaopi
 created: 2026-05-20
-repository: https://github.com/lxyct825/a2a-gateway-fix
+repository: https://github.com/lxyct825-ops/a2a-gateway-fix
 ---
 
 ## 问题场景
